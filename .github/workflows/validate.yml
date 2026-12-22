@@ -1,0 +1,52 @@
+name: Validate Benchmark Suite
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Validate tasks & harness
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Check toolchains
+        run: |
+          python3 --version
+          g++ --version
+          node --version
+          docker --version
+
+      - name: Pull Rust grading image
+        run: docker pull rust:slim
+
+      - name: Syntax-check harness & chart scripts
+        run: python3 -B -m py_compile bench.py harness/*.py charts/generate_charts.py
+
+      - name: Verify CLI list & compare commands
+        run: |
+          python3 -B bench.py list
+          python3 -B bench.py compare > /dev/null
+
+      - name: Validate all benchmark tasks
+        run: python3 -B bench.py validate
