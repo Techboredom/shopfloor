@@ -1,0 +1,13 @@
+{
+  "id": "py_sapwood_retrieval",
+  "title": "Sapwood KV window assembly bugs & min_relevance filter",
+  "language": "python",
+  "source_repo": "Sapwood-kv",
+  "difficulty": "medium",
+  "category": "bugfix+feature",
+  "target_files": ["retrieval.py"],
+  "public_test_cmd": "python3 -m unittest discover -s . -p 'test_public*.py' -v",
+  "grade_cmd": "python3 -m unittest discover -s . -p 'test_grade*.py' -v",
+  "timeout_sec": 20,
+  "prompt": "Fix the bugs and implement the new feature in `retrieval.py` (adapted from Sapwood-kv's RAG-style KV block selection module):\n\n1. **Generator exhaustion bug**: When a caller passes a single-use iterator/generator for `query_tokens` into `assemble_window` (in either `jaccard` or `bm25` mode) or `bm25_scorer`, it currently exhausts on the first block so later blocks receive an empty query. Materialize `query_tokens` once before scoring.\n2. **Token budget greedy fill bug**: In `assemble_window`, when `max_tokens` is set and a high-scoring non-pinned block does not fit in the remaining token budget, the loop currently stops (`break`) instead of skipping that oversized block and checking smaller lower-ranked blocks that still fit.\n3. **New parameter `min_relevance: float = 0.0` in `assemble_window`**:\n   - Add keyword-only parameter `min_relevance: float = 0.0` to `assemble_window`.\n   - When `min_relevance > 0.0` (and no custom `scorer` is supplied), any non-pinned block whose raw lexical relevance (Jaccard score in `jaccard` mode, or normalized `[0, 1]` BM25 relevance in `bm25` mode — i.e., BEFORE adding the recency bonus) is strictly less than `min_relevance` must be excluded from selection.\n   - `pinned` / `anchor_blocks` must ALWAYS be included regardless of `min_relevance`.\n   - When `scorer` is provided explicitly, `min_relevance` does not filter blocks.\n4. **BM25 duplicate query token safety**: In `bm25_score`, deduplicate `query_tokens` (or avoid counting identical repeated query terms multiple times in the sum) only? NO — keep standard Okapi BM25 behavior for `bm25_score` itself, EXCEPT guard `bm25_score` against `k1 < 0` or empty inputs cleanly, and ensure `bm25_scorer` works even if the caller passes duplicate block dicts or copies of blocks with the same `block_id`.\n5. Preserve chronological (`start_pos`) output ordering and existing signatures/behavior."
+}

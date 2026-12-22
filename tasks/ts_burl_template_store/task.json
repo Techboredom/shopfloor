@@ -1,0 +1,13 @@
+{
+  "id": "ts_burl_template_store",
+  "title": "BurlIDE resilient job template store & conflict-safe import merge",
+  "language": "typescript",
+  "source_repo": "BurlIDE",
+  "difficulty": "medium",
+  "category": "feature+hardening",
+  "target_files": ["templates.ts"],
+  "public_test_cmd": "node --test test_public.test.ts",
+  "grade_cmd": "node --test test_grade.test.ts",
+  "timeout_sec": 20,
+  "prompt": "Harden and extend `templates.ts` (adapted from `BurlIDE/web/src/utils/templates.ts`):\n\nRequirements:\n1. **`isValidTemplate(value)`**: Return `true` iff `value` is a non-null object with:\n   - non-empty trimmed string `id`, `name`, and `prompt`\n   - `agent` in `VALID_AGENTS`\n   - optional `max_turns` (if non-null/defined) is a positive integer (`Number.isInteger(x) && x > 0`)\n   - optional `max_cost_usd` (if non-null/defined) is a finite number `>= 0`.\n2. **`loadJobTemplates(storage)`**:\n   - Return a fresh deep copy of `DEFAULT_TEMPLATES` (never returning direct references to `DEFAULT_TEMPLATES` objects!) if storage is empty, contains invalid JSON, is not an array, or contains zero valid templates.\n   - If the stored array contains a mix of valid and malformed entries, filter out malformed entries and keep valid ones.\n3. **`upsertJobTemplate(storage, tpl)`**:\n   - Validate `tpl` using `isValidTemplate`; throw an `Error` if invalid.\n   - Load current templates, replace in-place if an entry with matching `tpl.id` exists (preserving array order), or append if new; persist via `saveJobTemplates` and return the updated list.\n4. **`mergeImportedTemplates(existing, incoming, strategy)`** (`strategy: \"skip\" | \"overwrite\" | \"rename\"`):\n   - Filter `incoming` to valid templates only (skipping malformed ones without throwing).\n   - Do not mutate `existing` or `incoming`.\n   - For each incoming template whose `id` does NOT exist in the result, append a shallow copy.\n   - On `id` collision:\n     - `\"skip\"`: keep existing entry unchanged.\n     - `\"overwrite\"`: replace existing entry in-place at its original index.\n     - `\"rename\"`: append a copy with a unique ID `<base>-2`, `<base>-3`, ... (finding the smallest integer `>= 2` not already present in the result set; also handle multiple colliding incoming templates with the same ID!)."
+}

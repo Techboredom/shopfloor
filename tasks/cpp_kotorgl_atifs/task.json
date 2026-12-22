@@ -1,0 +1,13 @@
+{
+  "id": "cpp_kotorgl_atifs",
+  "title": "kotor-gl ATI_fragment_shader to GLSL translator fixes",
+  "language": "cpp",
+  "source_repo": "kotor-gl",
+  "difficulty": "medium",
+  "category": "bugfix+feature",
+  "target_files": ["atifs.cpp"],
+  "public_test_cmd": "g++ -std=c++17 -O2 -Wall -Wextra atifs.cpp test_public.cpp -o test_public && ./test_public",
+  "grade_cmd": "g++ -std=c++17 -O2 -Wall -Wextra atifs.cpp test_grade.cpp -o test_grade && ./test_grade",
+  "timeout_sec": 20,
+  "prompt": "Fix the bugs in `atifs.cpp` (adapted from `kotor-gl/src/r/atifs.cpp`), which translates `ATI_fragment_shader` instructions to GLSL:\n\nRequirements:\n1. **Argument modifier order**: Per the ATI_fragment_shader spec, argument modifiers on an input operand `v` must be applied in strict order: `COMP` `(1.0 - v)` -> `BIAS` `(v - 0.5)` -> `2X` `(v * 2.0)` -> `NEGATE` `(-v)`. Currently `NEGATE` and `2X` are applied in the wrong order.\n2. **Alpha instruction default replication**: In `arg(..., bool alpha)`, when `rep == GL_NONE` and `alpha == true`, append `.aaaa` (an alpha operation reads the alpha channel by default unless an explicit component replication like `GL_RED`/`GL_GREEN`/`GL_BLUE`/`GL_ALPHA` is set). Currently alpha ops omit `.aaaa`.\n3. **`GL_DOT4_ATI` writes alpha too**: When a `COLOR` instruction has `in.op == GL_DOT4_ATI`, after writing `.rgb` (masked or full), it must ALSO write `d.a = d.r;` (per ATI_fragment_shader spec, DOT4 replicates the dot product into alpha).\n4. **Partial `dst_mask` on `COLOR` instructions**: When `in.dst_mask` is neither `GL_NONE` nor all three RGB bits (`GL_RED_BIT_ATI | GL_GREEN_BIT_ATI | GL_BLUE_BIT_ATI`), emit a temporary `vec3 t = <val>;` block and assign only the masked components (`d.r = t.r;`, `d.g = t.g;`, `d.b = t.b;`) instead of overwriting `d.rgb`.\n5. **Destination scaling + clamp in `dst_mod`**: Apply scale (`2X`, `4X`, `8X`, `HALF`, `QUARTER`, `EIGHTH`) first, then clamp to `clamp(..., 0.0, 1.0)` if `GL_SATURATE_BIT_ATI` is set, otherwise clamp to hardware range `clamp(..., -8.0, 8.0)`."
+}

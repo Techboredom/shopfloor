@@ -1,0 +1,14 @@
+{
+  "id": "rs_capybara_svg_chart",
+  "title": "capybara inline SVG chart escaping, NaN/Inf resilience & bar goal classes",
+  "language": "rust",
+  "source_repo": "capybara",
+  "difficulty": "medium",
+  "category": "bugfix+hardening",
+  "target_files": ["chart.rs"],
+  "docker_image": "rust:slim",
+  "public_test_cmd": "rustc --edition 2021 --test test_public.rs -o /tmp/test_public && /tmp/test_public",
+  "grade_cmd": "rustc --edition 2021 --test test_grade.rs -o /tmp/test_grade && /tmp/test_grade",
+  "timeout_sec": 30,
+  "prompt": "Fix the bugs and edge cases in `chart.rs` (adapted from `capybara/src/chart.rs`), a server-side inline SVG chart renderer:\n\nRequirements:\n1. **XML/HTML escaping (`esc`)**: Escape ALL five XML special characters in tooltips, guide labels, and axis labels: `&` -> `&amp;`, `<` -> `&lt;`, `>` -> `&gt;`, `\"` -> `&quot;`, `'` -> `&#39;` (or `&apos;`). Do NOT double-escape `&` (replace `&` first, or iterate chars once!).\n2. **Non-finite data resilience (`range`, `lines`, `bars`)**:\n   - Ignore `NaN`, `+inf`, and `-inf` values in `range()` and when rendering points/bars/guides (never emit `NaN` or `inf` into SVG coordinates!).\n   - If NO finite values exist across all data and guides, return `empty()` (`<p class=\"muted\">Nothing logged in this period.</p>`).\n   - If a series has non-finite points mixed with finite points, omit the non-finite points from `<polyline>` and `<circle>` elements.\n3. **Constant-value range padding**: When all finite values are identical (e.g., all `100.0`, or all `0.0`), `range()` must still add non-zero padding so `hi > lo` and `Frame::y` never divides by zero or collapses.\n4. **Bar goal threshold styling in `bars()`**:\n   - When `goal` is `Some(g)` (with finite `g.value`) and a bar's finite `value >= g.value`, add class `\" over\"` when `past == Past::Over` or `\" done\"` when `past == Past::Done` (so class becomes `bar s0 over` or `bar s0 done`). Otherwise class is `bar s0`.\n   - Skip days whose value is `None` or non-finite."
+}

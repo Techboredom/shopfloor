@@ -1,0 +1,13 @@
+{
+  "id": "py_vllm_triton_patcher",
+  "title": "vLLM gfx1030 AST-safe Triton tl.dot rewriter",
+  "language": "python",
+  "source_repo": "vllm-gfx1030",
+  "difficulty": "hard",
+  "category": "bugfix",
+  "target_files": ["triton_patcher.py"],
+  "public_test_cmd": "python3 -m unittest discover -s . -p 'test_public*.py' -v",
+  "grade_cmd": "python3 -m unittest discover -s . -p 'test_grade*.py' -v",
+  "timeout_sec": 20,
+  "prompt": "Fix the bugs in `triton_patcher.py` (derived from `vllm-gfx1030/patches/main/python/apply.py`), which rewrites Triton kernel source files so `bf16` `tl.dot(...)` calls compile on AMD gfx1030:\n\nRequirements:\n1. **Decorator-stack bug**: The starter inserts `_gfx1030_dot` immediately before `@triton.jit`. When a kernel is wrapped in `@triton.autotune(...)` or `@triton.heuristics(...)` above `@triton.jit`, inserting there splits the decorator stack from the kernel and produces a SyntaxError or broken decorators! Instead, use `ast` to insert `_gfx1030_dot` at the top level right after the module docstring and all leading `import` / `from ... import` statements (including `from __future__ import ...`), BEFORE the first top-level non-import statement (including its outermost decorator!).\n2. **Safe `tl.dot(...)` call rewriting**:\n   - Rewrite actual `tl.dot(...)` call expressions (including multi-line calls with keyword arguments) to `_gfx1030_dot(...)`.\n   - Do NOT rewrite `tl.dot` inside comments (`# tl.dot(...)`) or string literals (`\"tl.dot(a, b)\"`), and do NOT rewrite the `tl.dot(...)` calls inside the injected `_gfx1030_dot` helper itself.\n   - Do NOT inject `_gfx1030_dot` if the source has no actual `tl.dot(...)` calls.\n3. **Precision modes**:\n   - `precision == \"fp32\"` (default): helper casts `a` and `b` to `tl.float32`, `acc` (when not None) to `tl.float32`, and calls `tl.dot(a, b, acc=acc, input_precision=\"ieee\")` (or without `acc=` when `acc is None`).\n   - `precision == \"fp16\"`: helper casts `a` and `b` to `tl.float16`, `acc` (when not None) to `tl.float32`, and calls `tl.dot(a, b, acc=acc)` (or without `acc=`).\n   - Raise `ValueError` for any unsupported `precision`.\n4. **Idempotency**: Calling `patch_triton_source(patch_triton_source(src, precision), precision)` must return the exact same string as calling it once, with valid Python syntax (`ast.parse` succeeds) and without duplicating `_gfx1030_dot`."
+}

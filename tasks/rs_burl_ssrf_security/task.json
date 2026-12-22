@@ -1,0 +1,14 @@
+{
+  "id": "rs_burl_ssrf_security",
+  "title": "BurlIDE SSRF IPv4/IPv6 bypass hardening, git-ref & env validation",
+  "language": "rust",
+  "source_repo": "BurlIDE",
+  "difficulty": "hard",
+  "category": "security+bugfix",
+  "target_files": ["security.rs"],
+  "docker_image": "rust:slim",
+  "public_test_cmd": "rustc --edition 2021 --test test_public.rs -o /tmp/test_public && /tmp/test_public",
+  "grade_cmd": "rustc --edition 2021 --test test_grade.rs -o /tmp/test_grade && /tmp/test_grade",
+  "timeout_sec": 30,
+  "prompt": "Fix the security bypasses and missing checks in `security.rs` (adapted from `BurlIDE/crates/burl-core/src/security.rs`):\n\nRequirements:\n1. **`is_blocked_ssrf_v4(ip: Ipv4Addr) -> bool`**: Block all non-public IPv4 ranges:\n   - `0.0.0.0/8` (this network), `10.0.0.0/8`, `100.64.0.0/10` (CGNAT/Tailscale/Alibaba metadata), `127.0.0.0/8` (loopback), `169.254.0.0/16` (link-local / cloud IMDS), `172.16.0.0/12`, `192.0.0.0/24`, `192.0.2.0/24` (TEST-NET-1), `192.168.0.0/16`, `198.18.0.0/15` (benchmarking), `198.51.100.0/24` (TEST-NET-2), `203.0.113.0/24` (TEST-NET-3), and `224.0.0.0/4` + `240.0.0.0/4` (`a >= 224`, multicast/reserved/broadcast).\n   - Allow normal public IPv4 addresses like `1.1.1.1`, `8.8.8.8`, `93.184.216.34`, `100.63.255.255`, `100.128.0.1`, `172.15.0.1`, `172.32.0.1`.\n2. **`is_blocked_ssrf_v6(ip: Ipv6Addr) -> bool`**: Block:\n   - Unspecified (`::`), loopback (`::1`), multicast (`ff00::/8`)\n   - IPv4-mapped IPv6 (`::ffff:a.b.c.d`) whenever the embedded IPv4 is blocked\n   - Deprecated IPv4-compatible IPv6 (`::/96`, i.e., first 6 segments zero) whenever the embedded IPv4 is blocked\n   - NAT64 well-known prefix (`64:ff9b::/96`) whenever embedded IPv4 is blocked, and NAT64 local-use (`64:ff9b:1::/48`) unconditionally\n   - 6to4 (`2002::/16`) whenever the IPv4 embedded in `segs[1..=2]` is blocked (NOTE: allow `2002::/16` when its embedded IPv4 is public, e.g. `2002:0808:0808::`)\n   - Teredo (`2001:0000::/32`) unconditionally\n   - Documentation (`2001:db8::/32`), Unique Local (`fc00::/7`, including AWS IPv6 IMDS `fd00:ec2::254`), Link-local (`fe80::/10`), and deprecated site-local (`fec0::/10`).\n   - Allow public IPv6 like `2606:4700:4700::1111` and `2001:4860:4860::8888`.\n3. **`validate_git_ref_name(input: &str) -> Result<(), String>`**: Trim input; reject empty strings, leading `-` (CLI flag injection), `..`, `@{`, `\\`, leading or trailing `/`, `.lock` suffix, control/whitespace characters, and git/shell metacharacters (`~`, `^`, `:`, `?`, `*`, `[`, `'`, `\"`, `;`, `` ` ``).\n4. **`is_blocked_child_env(key: &str) -> bool`**: Check both `CONTROL_PLANE_SECRET_ENVS` and `DANGEROUS_CHILD_ENV_VARS` case-insensitively after trimming whitespace."
+}

@@ -1,0 +1,13 @@
+{
+  "id": "cpp_gfx1030_quant_dot",
+  "title": "gfx1030 BF16 dot2c & W4A8 sdot4 group-32 quantization primitives",
+  "language": "cpp",
+  "source_repo": "vllm-gfx1030",
+  "difficulty": "hard",
+  "category": "feature+numerics",
+  "target_files": ["quant_dot.hpp"],
+  "public_test_cmd": "g++ -std=c++17 -O2 -Wall -Wextra test_public.cpp -o test_public && ./test_public",
+  "grade_cmd": "g++ -std=c++17 -O2 -Wall -Wextra test_grade.cpp -o test_grade && ./test_grade",
+  "timeout_sec": 20,
+  "prompt": "Implement the three low-level quantization / dot-product primitives in `quant_dot.hpp` (CPU reference equivalents of the RDNA 2 / gfx1030 decode kernels in `vllm-gfx1030`):\n\n1. **`float dot2c_bf16(uint32_t packed_a, uint32_t packed_b, float acc)`**:\n   - Each `uint32_t` packs two IEEE bfloat16 values: lane 0 in bits `[15:0]` and lane 1 in bits `[31:16]`.\n   - Convert each bfloat16 lane to IEEE-754 `float` cleanly via bit-shift (`uint32_t(lane) << 16` + `std::memcpy`, no strict-aliasing UB).\n   - Return `acc + a0 * b0 + a1 * b1`.\n\n2. **`float w4a8_sdot4_group32(const int8_t a[32], const uint8_t w_packed[16], float a_scale, float w_scale)`**:\n   - `w_packed[16]` stores 32 symmetric 4-bit weights in `uint4b8` format (stored nibble `q in [0, 15]` represents signed weight `q - 8`, i.e., `[-8, +7]`): for each byte `w_packed[j]`, the low nibble (`w_packed[j] & 0x0F`) is weight `2*j` and the high nibble (`(w_packed[j] >> 4) & 0x0F`) is weight `2*j + 1`.\n   - Compute the exact integer dot product using the RDNA2 `sdot4` identity (no overflow in `int32_t`): `sum_i a[i] * (q[i] - 8) == sum_i (a[i] * q[i]) - 8 * sum_i a[i]`.\n   - Return `static_cast<float>(dot_i32) * a_scale * w_scale`.\n\n3. **`void quantize_row_int8_group32(const float* x, int8_t* q_out, float* scale_out, int k)`**:\n   - `k` is a multiple of 32. For each group `g` of 32 elements (`x[32*g .. 32*g + 31]`):\n     - Compute `amax = max_i |x_i|`.\n     - If `amax == 0.0f`, set `scale_out[g] = 0.0f` and all 32 `q_out` values in the group to `0` (must NOT divide by zero or produce NaN!).\n     - Otherwise set `scale = amax / 127.0f`, `scale_out[g] = scale`, and quantize each element as `clamp(lrintf(x_i / scale), -127, 127)` cast to `int8_t` (using `std::nearbyint` or `std::round` so `-127..127` symmetric range is respected)."
+}

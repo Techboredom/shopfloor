@@ -1,0 +1,13 @@
+{
+  "id": "ts_burl_diff_parser",
+  "title": "BurlIDE unified diff parser, split rows & markdown review formatter",
+  "language": "typescript",
+  "source_repo": "BurlIDE",
+  "difficulty": "medium",
+  "category": "bugfix+feature",
+  "target_files": ["diff_utils.ts"],
+  "public_test_cmd": "node --test test_public.test.ts",
+  "grade_cmd": "node --test test_grade.test.ts",
+  "timeout_sec": 20,
+  "prompt": "Fix the bugs and edge cases in `diff_utils.ts` (adapted from `BurlIDE/web/src/components/GitDiffPane.tsx`):\n\nRequirements:\n1. **`parseUnifiedDiff(raw, fallbackFile?)`**:\n   - Normalize `\\r\\n` line endings before splitting.\n   - Handle `\\ No newline at end of file` lines as `kind: \"meta\"` WITHOUT incrementing `oldNum` or `newNum`.\n   - When `--- a/foo` is followed by `+++ /dev/null` (deleted file), keep `currentFile` as `\"foo\"` (do not overwrite with `/dev/null`). When `--- /dev/null` is followed by `+++ b/bar` (new file), set `currentFile` to `\"bar\"`.\n   - Handle `rename from ...` / `rename to ...` / `similarity index ...` lines as `kind: \"meta\"` without corrupting line numbers.\n2. **`buildSplitRows(parsed)`**:\n   - Preserve `file` on emitted `meta` and `hunk` rows (add optional `file?: string` to `SplitRow`).\n   - Handle consecutive blocks where `add` lines appear WITHOUT preceding `del` lines (currently works), AND handle blocks where `del` lines and `add` lines are grouped properly into paired rows.\n3. **`formatReviewMarkdown(comments, summary)`**:\n   - Group comments by `file` (preserving first-seen file order).\n   - Within each file, sort comments by `line` ascending; if two comments have the same `line`, place `side === \"old\"` BEFORE `side === \"new\"`.\n   - Compute the markdown code fence dynamically so it is strictly longer than the longest consecutive run of backticks (`\"`\"`) anywhere in `codeLine` (minimum 3 backticks; e.g. if `codeLine` contains ```` ``` ````, use 4 backticks; if it contains ````` ```` `````, use 5 backticks)."
+}

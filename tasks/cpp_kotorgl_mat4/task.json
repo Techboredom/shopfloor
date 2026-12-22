@@ -1,0 +1,13 @@
+{
+  "id": "cpp_kotorgl_mat4",
+  "title": "kotor-gl column-major Mat4 bugs & look_at implementation",
+  "language": "cpp",
+  "source_repo": "kotor-gl",
+  "difficulty": "easy",
+  "category": "bugfix+feature",
+  "target_files": ["math.h"],
+  "public_test_cmd": "g++ -std=c++17 -O2 -Wall -Wextra test_public.cpp -o test_public && ./test_public",
+  "grade_cmd": "g++ -std=c++17 -O2 -Wall -Wextra test_grade.cpp -o test_grade && ./test_grade",
+  "timeout_sec": 20,
+  "prompt": "Fix the bugs and implement `Mat4::look_at` in `math.h` (adapted from `kotor-gl/src/r/math.h`):\n\nAll matrices are OpenGL **column-major** (`m[col * 4 + row]`).\n\nRequirements:\n1. **`Mat4::operator*(const Mat4 &b)`**: Currently stores results transposed (`r.at(c, row)` instead of `r.at(row, c)`). Fix standard matrix multiplication `(A * B)[row, col] = sum_k A[row, k] * B[k, col]`.\n2. **`Mat4::rotation(float degrees, float x, float y, float z)`**: Currently has flipped sine signs on the off-diagonal terms (rotating by `-degrees` instead of `+degrees` under the right-hand rule around `(x, y, z)`). Fix it so rotating `(1, 0, 0, 1)` by `+90` degrees around `(0, 0, 1)` yields `(0, 1, 0, 1)`.\n3. **`Mat4::inverse()`**: Return `identity()` if `std::fabs(det) < 1e-12f` (not only exact `det == 0`), so near-singular matrices don't produce infinities/NaNs.\n4. **`Mat4::look_at(Vec3 eye, Vec3 center, Vec3 up)`**: Implement standard right-handed OpenGL `gluLookAt` (camera looking down `-Z` in view space):\n   - `f = normalize(center - eye)`\n   - `s = normalize(cross(f, up))`\n   - `u = cross(s, f)`\n   - If `center == eye` or `cross(f, up)` has zero length, return `identity()`.\n   - Otherwise return the standard column-major view matrix mapping `eye` to `(0, 0, 0)` and `center` onto the `-Z` axis at `(0, 0, -|center - eye|)`."
+}

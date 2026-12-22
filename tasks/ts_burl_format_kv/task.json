@@ -1,0 +1,13 @@
+{
+  "id": "ts_burl_format_kv",
+  "title": "BurlIDE formatters, KEY=VALUE parser & shell-quoted CLI arg splitter",
+  "language": "typescript",
+  "source_repo": "BurlIDE",
+  "difficulty": "easy",
+  "category": "bugfix+feature",
+  "target_files": ["format.ts"],
+  "public_test_cmd": "node --test test_public.test.ts",
+  "grade_cmd": "node --test test_grade.test.ts",
+  "timeout_sec": 20,
+  "prompt": "Fix the bugs and edge cases in `format.ts` (adapted from `BurlIDE/web/src/utils/format.ts`):\n\nRequirements:\n1. **`parseKeyValueLines(raw)`**:\n   - Handle both `\\n` and `\\r\\n` line endings.\n   - Ignore blank lines and lines starting with `#` (after trimming leading whitespace).\n   - Split on the FIRST `=` only so values containing `=` (like URLs/query strings) stay intact.\n   - If a value is wrapped in matching outer single quotes (`'...'`) or double quotes (`\"...\"`) of length >= 2, strip one layer of those outer quotes.\n2. **`parseExtraArgs(raw)`**:\n   - Currently splits naively on whitespace, breaking quoted arguments like `--quantization-config='{\"a\": 1}'` or `--msg \"hello world\"`.\n   - Implement shell-like tokenization supporting:\n     - Whitespace separation outside quotes\n     - Single-quoted strings (`'...'`, literal characters inside, quotes stripped)\n     - Double-quoted strings (`\"...\"`, supporting `\\\"` and `\\\\` escapes inside, quotes stripped)\n     - Adjacent quoted + unquoted segments joined into one token (so `--cfg='{\"a\": 1}'` parses as a single token `--cfg={\"a\": 1}`!)\n     - Backslash escaping of spaces/quotes outside single quotes.\n     - Throw an `Error` if a quote is left unclosed at end of input.\n3. **`formatTokens(count)`**:\n   - Handle negative numbers cleanly (preserve leading `-` and format magnitude with `k`/`M`/`B`), and return `\"0\"` for `0` or non-finite values."
+}
